@@ -72,6 +72,7 @@ export class LunchFlow {
     ctx.audio.music('lunch');
     ctx.audio.loop('office', 1);
     ctx.audio.loop('fridge', 1);
+    this.busy = true;
     this.hud();
     ui.panel(null);
     await ctx.rig.go('kitchen');
@@ -187,6 +188,8 @@ export class LunchFlow {
           await pause(readTime(b.text));
           break;
         case 'come': {
+          // гостя встречаем взглядом: крупный план подождёт
+          if (this.station !== 'kitchen' && ctx.rig.pose !== 'kitchen') void ctx.rig.go('kitchen');
           if (!people.where(b.who)) people.place(b.who, 'aisle');
           const p = people.go(b.who, b.to).then(() => b.act && people.act(b.who, b.act));
           this.kit.later(p);
@@ -259,7 +262,7 @@ export class LunchFlow {
     ctx.audio.loop('coffee', this.rules.state.noise > 0 ? 0.3 : 0);
     this.busy = false;
     ui.busy(false);
-    if (ctx.rig.pose !== this.station) void ctx.rig.go(this.station);
+    if (ctx.rig.pose !== this.station && !this.rules.state.asking) void ctx.rig.go(this.station);
   }
   private async micro(min: number, boom: boolean) {
     const { ctx, pause } = this.kit,

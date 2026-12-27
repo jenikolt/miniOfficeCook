@@ -1,6 +1,6 @@
 // Уборка: ход дела, инструменты, пакет, поломки, шедевр. Без таймера.
 import * as THREE from 'three';
-import { AT, FRIDGE, type PoseId } from '../../core/layout';
+import { AT, FRIDGE, POSES, type PoseId } from '../../core/layout';
 import { PIECES } from '../../core/looks';
 import type { Piece, Tool } from '../../core/types';
 import type { Kit } from '../kit';
@@ -8,7 +8,7 @@ import { makeParty } from '../rules/party';
 import type { Chore, Mess, Party } from '../schema';
 import { setClock } from '../../decor/clock';
 import { cleanGesture } from './gesture';
-import { cleanPanel, findPanel } from './panels';
+import { cleanPanel, findPanel, leftText } from './panels';
 import { MessScene, type Bit } from './scene';
 export const CAP = 10;
 const V = (a: readonly number[], x = 0, y = 0, z = 0) => new THREE.Vector3(a[0] + x, a[1] + y, a[2] + z);
@@ -57,9 +57,9 @@ export class CleanFlow {
     this.piece = ctx.items.piece(this.party.piece.id);
     this.chores = this.party.chores.map(c => ({ c, k: 0 }));
     ctx.taps.add({ id: 'clean:piece', obj: this.piece.root, top: true, label: () => this.party.piece.title, enabled: () => this.stage < this.stages && !this.atPiece(), onTap: () => this.goto(this.piece.pose) });
-    ctx.hotspots.add({ id: 'clean:piece', pos: this.pieceAt(), label: this.party.piece.title, from: ['kitchen', 'home', 'floor'], enabled: () => !this.busy && this.stage < this.stages, marked: () => this.stage === 0, onUse: () => this.goto(this.piece.pose) });
+    ctx.hotspots.add({ id: 'clean:piece', pos: this.pieceAt(), label: this.party.piece.title, from: ['kitchen', 'home'], enabled: () => !this.busy && this.stage < this.stages, marked: () => this.stage === 0, onUse: () => this.goto(this.piece.pose) });
     this.chores.forEach((q, i) =>
-      ctx.hotspots.add({ id: 'clean:chore' + i, pos: CHORE[q.c.id].at.clone(), label: q.c.text, from: ['kitchen', 'home', 'floor'], enabled: () => !this.busy && q.k < 1, onUse: () => this.goto(CHORE[q.c.id].pose) }),
+      ctx.hotspots.add({ id: 'clean:chore' + i, pos: CHORE[q.c.id].at.clone(), label: q.c.text, from: ['kitchen', 'home'], enabled: () => !this.busy && q.k < 1, onUse: () => this.goto(CHORE[q.c.id].pose) }),
     );
     const spots: [PoseId, string, THREE.Vector3][] = [
       ['sink', 'К раковине', V(AT.sink, 0, 0.12, 0.2)],
@@ -67,7 +67,7 @@ export class CleanFlow {
       ['micro', 'Микроволновка', V(AT.micro, 0, 0.16, 0.22)],
       ['office', 'В опенспейс', new THREE.Vector3(-3.65, 1.3, -0.28)],
     ];
-    for (const [p, label, pos] of spots) ctx.hotspots.add({ id: 'clean:go-' + p, pos, label, from: ['kitchen', 'home', 'floor'], enabled: () => !this.busy && !this.chores.some(q => q.k < 1 && CHORE[q.c.id].pose === p) && this.leftAt(p) > 0, onUse: () => this.goto(p) });
+    for (const [p, label, pos] of spots) ctx.hotspots.add({ id: 'clean:go-' + p, pos, label, from: ['kitchen', 'home'], enabled: () => !this.busy && !this.chores.some(q => q.k < 1 && CHORE[q.c.id].pose === p) && this.leftAt(p) > 0, onUse: () => this.goto(p) });
     this.off = ctx.events.on('pose', e => this.doors(e.to));
     ctx.gesture = cleanGesture(this);
   }
@@ -166,6 +166,8 @@ export class CleanFlow {
       ],
     });
     this.bar();
+    const note = document.getElementById('left');
+    if (note) note.textContent = leftText(this);
     if (k >= 0.5) this.once('half', this.party.zina.half);
     const left = this.todo();
     if (left === 1) this.once('last', this.party.zina.last);
@@ -210,8 +212,14 @@ export class CleanFlow {
       c = this.chores.find(q => q.k < 1 && CHORE[q.c.id].tool === t);
     if (!b && !c) return ui.toast('Для этого работы больше нет');
     const p = c && (t === 'plunger' || !b) ? CHORE[c.c.id].pose : this.poseOf(b!);
-    if (ctx.rig.pose !== p) this.goto(p);
+    this.goto(p);
+    if (b && b.dish !== 'sink') this.aim(b);
     if (b) ctx.fx.burst('stars', b.dish === 'sink' ? V(AT.sink) : b.at, 6);
+  }
+  /** На вертикальном экране видна не вся поверхность, на широком не видны края: ведём кадр к самому делу. */
+  aim(b: Bit) {
+    const v = POSES[this.poseOf(b)];
+    if (innerWidth < innerHeight || Math.abs(b.at.x - v.t[0]) > v.w * 0.36 || Math.abs(b.at.z - v.t[2]) > v.h * 0.4) this.kit.ctx.rig.focus(b.at);
   }
   poseOf(b: Bit): PoseId {
     if (b.dish === 'sink') return 'sink';
@@ -287,6 +295,8 @@ export class CleanFlow {
       const to = new THREE.Vector3(mouth.x - 0.35 + i * 0.35, 0.005, mouth.z + 0.35 + (i % 2) * 0.12);
       b.n.set(0, 1, 0);
       b.at.copy(to);
+      // теперь это мусор на полу: искать его надо там
+      b.m = { ...b.m, zone: 'floorFront' };
       this.kit.later(this.kit.fly(b.obj, to, { arc: 0.3, sec: 0.5 }));
     }
     this.refresh();

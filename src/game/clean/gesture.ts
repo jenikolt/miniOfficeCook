@@ -1,6 +1,7 @@
 // Палец и мышь в уборке. Касание мусора — в пакет, ведение по пятну — стирает, инструмент подбирается сам. Мимо дела — камера.
 import * as THREE from 'three';
 import type { Gesture, Pointer } from '../../core/types';
+import { POSES } from '../../core/layout';
 import { CHORE, type CleanFlow } from './flow';
 import type { Bit } from './scene';
 type Job = { k: 'pick' } | { k: 'wipe' } | { k: 'wash'; b: Bit } | { k: 'chore'; q: CleanFlow['chores'][number] } | { k: 'piece' };
@@ -41,7 +42,7 @@ export function cleanGesture(f: CleanFlow): Gesture {
     if (f.atPiece() && p.ray.intersectObject(f.piece.target(f.stage), true).length) return { k: 'piece' };
     if (f.mess.near(p.x, p.y, reach(p), pose, loose)) return { k: 'pick' };
     ray.copy(p.ray.ray);
-    if (f.mess.stainAt(ray, p.touch ? 0.05 : 0.02, pose)) return { k: 'wipe' };
+    if (f.mess.stainAt(ray, (p.touch ? 24 : 10) / px(1, new THREE.Vector3(...POSES[pose].t)), pose)) return { k: 'wipe' };
     return null;
   }
   const scrub = (kind: 'scrub' | 'mop', k: number) => {
@@ -52,16 +53,26 @@ export function cleanGesture(f: CleanFlow): Gesture {
     const b = f.mess.near(p.x, p.y, reach(p), ctx.rig.pose, loose);
     if (b && !f.finding) f.kit.later(f.grab(b));
   }
-  function wipe(p: Pointer, press: boolean) {
-    const h = f.mess.stainAt(p.ray.ray, 0.09, ctx.rig.pose);
+  const cast = new THREE.Raycaster(),
+    ndc = new THREE.Vector2();
+  /** Быстрый росчерк приходит редкими точками: протираем и путь между ними. */
+  function stroke(p: Pointer) {
+    const n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(p.dx, p.dy) / 14)));
+    for (let i = 1; i <= n; i++) {
+      const x = p.x - p.dx * (1 - i / n),
+        y = p.y - p.dy * (1 - i / n);
+      cast.setFromCamera(ndc.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), ctx.camera);
+      wipe(cast.ray, Math.min(1, Math.hypot(p.dx, p.dy) / n / 14));
+    }
+  }
+  function wipe(at: THREE.Ray, speed: number) {
+    const h = f.mess.stainAt(at, 0.09, ctx.rig.pose);
     if (!h) return;
     const m = h.bit.m as Extract<Bit['m'], { k: 'stain' }>,
       t = f.toolFor(h.bit);
     f.setTool(t);
-    tool.at(h.p, h.bit.n, press);
-    if (!press) return;
-    const speed = Math.min(1, Math.hypot(p.dx, p.dy) / 14),
-      was = h.bit.left;
+    tool.at(h.p, h.bit.n, true);
+    const was = h.bit.left;
     h.bit.left = h.bit.stain!.wipe(h.p, brush(h.p, t === 'mop' ? 0.15 : t === 'scraper' ? 0.06 : 0.075), (m.hard === 1 ? 0.6 : 0.34) * (0.25 + speed));
     scrub(t === 'mop' ? 'mop' : 'scrub', speed);
     foam += was - h.bit.left;
@@ -141,12 +152,12 @@ export function cleanGesture(f: CleanFlow): Gesture {
       if (job?.k === 'pick') {
         f.setTool('hand');
         pick(p);
-      } else if (job?.k === 'wipe') wipe(p, true);
+      } else if (job?.k === 'wipe') wipe(p.ray.ray, 0);
       else if (job?.k === 'piece') f.kit.later(f.pieceWork(0.12));
     },
     move(p) {
       if (job?.k === 'pick') pick(p);
-      else if (job?.k === 'wipe') wipe(p, true);
+      else if (job?.k === 'wipe') stroke(p);
       else work(p);
     },
     up() {

@@ -1,4 +1,7 @@
 // Режимы: заставка → обед → общее фото → (вечер) → уборка → рассказ о вечере.
+import * as THREE from 'three';
+import { POSES } from '../core/layout';
+import { PEOPLE } from './content/people';
 import type { Ctx, Part } from '../core/types';
 import type { UIRoot } from '../ui';
 import { btn, el } from '../ui/dom';
@@ -7,7 +10,7 @@ import { LunchFlow } from './lunch/flow';
 import { CHORE, CleanFlow } from './clean/flow';
 import { recap } from './clean/recap';
 import { canInstall, controls, isTouch, openAlbum, openHelp, openInstall } from './help';
-import { codeOf, seedOf, usedIn } from './rules/party';
+import { codeOf, makeParty, seedOf, usedIn } from './rules/party';
 import { usedInLunch } from './rules/lunch';
 import type { Award, LunchResult, PersonId, SpotId } from './schema';
 const LEAD = 'Офис, 30 декабря 2016 года. До удалёнки ещё три года, до праздника один обед.';
@@ -162,7 +165,7 @@ export function createGame(ctx: Ctx): Part {
     ui.start();
     ctx.audio.play('tada');
     const share = async () => {
-      const text = `Кто съел мой сырок? Вечер «${p.title}», код ${p.code}`;
+      const text = `Кто съел мой сырок? ${p.title}, код ${p.code}`;
       try {
         if (navigator.share && isTouch()) await navigator.share({ text, url: location.href.split(/[?#]/)[0] });
         else {
@@ -177,7 +180,7 @@ export function createGame(ctx: Ctx): Part {
       title: 'Чисто. С наступающим!',
       firm: true,
       body: [
-        el('p', '', `Вечер «${p.title}» восстановлен по следам.`),
+        el('p', '', `${p.title}. Восстановлено по следам, до последней крошки.`),
         el('p', 'dim', facts[0]),
         el('p', 'code', p.code),
         el('p', 'dim', 'По этому коду друзья получат точно такой же беспорядок.'),
@@ -255,6 +258,19 @@ export function createGame(ctx: Ctx): Part {
   ctx.audio.volume('all', save.get('vol-all', 80) / 100);
   ctx.audio.volume('music', save.get('vol-music', 70) / 100);
   void controls;
+  /** На крупном плане прячем тех, кто встал между камерой и делом. */
+  const CLOSE = new Set<string>(['fridgeL', 'fridgeR', 'fridges', 'freezer', 'micro', 'sink', 'coffee', 'board', 'counter']),
+    FOLK = Object.keys(PEOPLE) as PersonId[];
+  function clearView() {
+    const close = CLOSE.has(ctx.rig.pose),
+      far = ctx.camera.position.distanceTo(aim.set(...POSES[ctx.rig.pose].t)),
+      { people } = ctx.entities;
+    for (const id of FOLK) {
+      if (!people.where(id)) continue;
+      people.body(id).parent!.visible = !(close && people.head(id).distanceTo(ctx.camera.position) < far + 0.15);
+    }
+  }
+  const aim = new THREE.Vector3();
   let booted = false;
   const api = {
     lunch: () => lunch,
@@ -263,6 +279,7 @@ export function createGame(ctx: Ctx): Part {
     startClean,
     title,
     codeOf,
+    pieceOf: (s: number) => makeParty(s, [], []).piece.id,
     choreAt: (id: keyof typeof CHORE) => CHORE[id].at,
     kit,
   };
@@ -274,6 +291,7 @@ export function createGame(ctx: Ctx): Part {
         title();
       }
       clean?.update(dt);
+      clearView();
     },
   };
 }

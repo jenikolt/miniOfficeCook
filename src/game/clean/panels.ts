@@ -4,6 +4,10 @@ import { nameOf } from '../kit';
 import { row } from '../lunch/panels';
 import type { Mess } from '../schema';
 import { CHORE, type CleanFlow } from './flow';
+export function leftText(f: CleanFlow) {
+  const n = f.todo();
+  return n ? `Осталось ${n} ${plural(n, 'дело', 'дела', 'дел')}. Мусор: коснуться. Пятна: тереть. Кнопки внизу показывают, где ещё есть работа.` : 'Чисто.';
+}
 export function cleanPanel(f: CleanFlow) {
   const { ui, ctx } = f.kit,
     pose = ctx.rig.pose,
@@ -17,12 +21,11 @@ export function cleanPanel(f: CleanFlow) {
   }
   if (q) return ui.panel({ kicker: 'Поломка', title: q.c.text, body: [el('p', '', CHORE[q.c.id].verb + '.')], foot: [back] });
   if (pose === 'sink' && f.mess.bits.some(b => b.dish === 'sink')) return ui.panel({ kicker: 'Раковина', title: 'Мытьё посуды', body: [el('p', '', 'Трите губкой в раковине. Чистое само уйдёт в шкаф.')], foot: [back] });
-  const n = f.todo();
   ui.panel({
     kicker: '31 декабря, утро',
     title: p.title,
     body: [
-      el('p', 'dim', n ? `Осталось ${n} ${plural(n, 'дело', 'дела', 'дел')}. Мусор: коснуться. Пятна: тереть. Кнопки внизу показывают, где ещё есть работа.` : 'Чисто.'),
+      Object.assign(el('p', 'dim', leftText(f)), { id: 'left' }),
       el('h3', '', 'Что тут было'),
       ...p.events.map((e, i) =>
         f.seen.has(i)

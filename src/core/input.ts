@@ -32,8 +32,10 @@ export function bindInput(ctx: Ctx, rig: Rig, taps: Taps, ui: UIRoot) {
       touch: main?.touch ?? false,
       ray: aim(x, y),
     });
+  ctx.events.on('pose', () => ui.tip(null));
   el.addEventListener('pointerdown', e => {
     poke();
+    ui.tip(null);
     ctx.audio.unlock();
     if (!free()) return;
     el.setPointerCapture?.(e.pointerId);

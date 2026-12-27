@@ -45,7 +45,36 @@ try {
   };
   await live(1);
   await shot('title');
-  if (a.part !== 'clean') {
+  if (a.part === 'pieces') {
+    // каждый шедевр разобрать указателем
+    const seen = new Set();
+    for (let seed = 1; seed < 400 && seen.size < 12; seed++) {
+      const id = await p.evaluate(s => __game.pieceOf(s), seed);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      await p.evaluate(s => (__moc.ui.start(), __game.startClean(s, [], true)), seed);
+      await settle();
+      let ok = false;
+      for (let i = 0; i < 12 && !ok; i++) {
+        await p.evaluate(() => __game.clean().busy || __game.clean().goto(__game.clean().piece.pose));
+        await live(1.6);
+        if (i === 0) await shot('pc-' + id);
+        const [x, y] = await p.evaluate(() => {
+          const f = __game.clean(),
+            T = __moc.THREE,
+            v = new T.Box3().setFromObject(f.piece.target(f.stage)).getCenter(new T.Vector3()).project(__moc.ctx.camera);
+          return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+        });
+        await p.mouse.move(x, y);
+        await p.mouse.down();
+        for (let k = 0; k < 44; k++) await p.mouse.move(x + (k % 2 ? 20 : -20), y + (k % 5) * 3 - 6);
+        await p.mouse.up();
+        await live(2);
+        ok = await p.evaluate(() => __game.clean().stage >= __game.clean().stages);
+      }
+      check('шедевр ' + id, ok && id === (await p.evaluate(() => __game.clean().party.piece.id)));
+    }
+  } else if (a.part !== 'clean') {
     await p.locator('#starts .main').click();
     check('обед начался', await settle());
     await shot('lunch');
@@ -56,6 +85,8 @@ try {
       await shot('st-' + s);
       if (s.startsWith('fridge')) {
         // настоящий щелчок по видимому предмету
+        // кадр нужен и без снимков: матрицы сцены для луча обновляет отрисовка
+        await p.evaluate(() => __moc.step(1 / 30, 1));
         const at = await p.evaluate(s => {
           const L = __game.lunch(),
             side = s === 'fridgeL' ? 'left' : 'right',
@@ -82,9 +113,10 @@ try {
         const s = L.rules.state,
           can = q => L.rules.can(q).ok;
         if (s.asking) {
+          const id = s.asking.id;
           const c = [...document.querySelectorAll('#body .row:enabled')];
           c[n % c.length]?.click();
-          return 'выбор ' + s.asking.id;
+          return 'выбор ' + id;
         }
         const tray = L.tray(),
           free = s.things.filter(t => typeof t.at === 'object' && can({ a: 'take', uid: t.uid }));
@@ -118,7 +150,7 @@ try {
     await p.evaluate(() => __moc.ui.start());
     await live(3);
   }
-  if (a.part !== 'lunch') {
+  if (a.part !== 'lunch' && a.part !== 'pieces') {
     await settle();
     await shot('clean');
     const info = await p.evaluate(() => {
@@ -133,9 +165,10 @@ try {
       for (const [x, y] of pts.slice(1)) await p.mouse.move(x, y);
       await p.mouse.up();
     };
-    const zig = (x, y, r, n = 26) => Array.from({ length: n }, (_, i) => [x + (i % 2 ? r : -r), y + ((i / n) * 2 - 1) * r * 0.8]);
+    const zig = (x, y, r, n = 26) => [[x, y]].concat(Array.from({ length: n }, (_, i) => [x + (i % 2 ? r : -r), y + ((i / n) * 2 - 1) * r * 0.8]));
     const px = v => p.evaluate(v => ((q => [((q.x + 1) / 2) * innerWidth, ((1 - q.y) / 2) * innerHeight, q.z])(new __moc.THREE.Vector3(...v).project(__moc.ctx.camera))), v);
-    const stuck = [];
+    const stuck = [],
+      why = new Set();
     for (let i = 0; i < 160; i++) {
       const j = await p.evaluate(() => {
         const f = __game.clean();
@@ -179,9 +212,15 @@ try {
           [x, y] = await px(v);
         await drag(zig(x, y, 22, 40));
       } else {
-        await p.evaluate(q => __moc.ctx.rig.pose !== q && __game.clean().goto(q), j.pose);
+        await p.evaluate(([q, i, k]) => {
+          const f = __game.clean();
+          f.goto(q);
+          if (k !== 'wash') f.aim(f.mess.bits[i]);
+        }, [j.pose, j.i, j.k]);
         await live(1.4);
         const [x, y] = await px(j.k === 'wash' ? [-0.1, 0.8, -2.08] : j.at);
+        const over = await p.evaluate(([x, y]) => (e => e?.id || e?.closest?.('[id]')?.id || String(e))(document.elementFromPoint(x, y)), [x, y]);
+        if (over !== 'scene') why.add(`${j.zone}: под ${over} @${j.pose} ` + (await p.evaluate(([x, y, at]) => { const f = __game.clean(), r = __moc.ctx.rig; return `экран ${x | 0},${y | 0} точка ${at.map(v => v.toFixed(2))} камера ${r.pose} t ${r.cur.t.toArray().map(v => v.toFixed(2))} цель ${r.goal.t.toArray().map(v => v.toFixed(2))} d ${r.cur.d.toFixed(1)}/${r.goal.d.toFixed(1)} занят ${f.busy} находка ${!!f.finding}`; }, [x, y, j.at])));
         if (j.k === 'thing') await p.mouse.click(x, y);
         else await drag(zig(x, y, j.k === 'wash' ? 45 : 60, 34));
       }
@@ -195,6 +234,7 @@ try {
       if (i === 20) await shot('clean-mid');
     }
     check('всё убирается руками', !stuck.length, [...new Set(stuck)].join(', '));
+    if (why.size) console.log('  закрыто интерфейсом:', [...why].join('; '));
     await p.evaluate(() => __game.clean()?.skipAll());
     for (let i = 0; i < 60 && !(await p.locator('dialog').count()); i++) {
       await live(1);

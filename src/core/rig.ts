@@ -106,6 +106,11 @@ export class Rig implements IRig {
     g.x = clamp(g.x - dx * s * c - dy * s * n, v.t[0] - rx, v.t[0] + rx);
     g.z = clamp(g.z + dx * s * n - dy * s * c, v.t[2] - rz, v.t[2] + rz);
   }
+  /** Навести середину кадра на точку, не меняя позу: на узком экране поверхность целиком не помещается. */
+  focus(p: THREE.Vector3) {
+    const v: Pose = POSES[this.pose];
+    this.goal.t.set(clamp(p.x, v.t[0] - v.w * 0.5, v.t[0] + v.w * 0.5), clamp(p.y, v.t[1] - v.h * 0.4, v.t[1] + v.h * 0.4), clamp(p.z, v.t[2] - v.w * 0.35, v.t[2] + v.w * 0.35));
+  }
   shake(k: number) {
     this.jolt = Math.max(this.jolt, Math.min(1, k));
   }

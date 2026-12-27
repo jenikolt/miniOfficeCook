@@ -267,7 +267,11 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
       });
       $('modals').append(root);
       modal = { root, onClose: m.onClose };
+      root.tabIndex = -1;
       root.showModal();
+      // фокус на окне, а не на кнопке: длинный итог открывается с начала
+      root.focus();
+      root.scrollTop = 0;
       ctx.audio.play('open');
       ctx.events.emit('ui', { kind: 'open' });
       return inner;

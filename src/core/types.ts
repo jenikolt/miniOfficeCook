@@ -244,6 +244,7 @@ export interface Rig {
   readonly moving: boolean;
   go(p: PoseId, o?: { instant?: boolean }): Promise<void>;
   shake(k: number): void;
+  focus(p: THREE.Vector3): void;
 }
 export interface Events {
   pose: { from: PoseId; to: PoseId };

@@ -1,5 +1,6 @@
 import './ui/fonts.css';
 import './ui/style.css';
+import './ui/play.css';
 import { boot } from './core/app';
 boot(document.getElementById('scene') as HTMLCanvasElement).catch(e => {
   console.error(e);
