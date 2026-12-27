@@ -22,7 +22,8 @@ export function createGame(ctx: Ctx): Part {
   let lunch: LunchFlow | null = null,
     clean: CleanFlow | null = null,
     /** Номер партии: показ, начатый в прошлой, себя узнаёт и умолкает. */
-    run = 0;
+    run = 0,
+    mode: 'title' | 'lunch' | 'clean' = 'title';
   const memory = (k: string) => save.get<string[]>('game-' + k, []),
     remember = (k: string, ids: string[]) => save.set('game-' + k, [...memory(k), ...ids].slice(-24));
   function drop() {
@@ -42,7 +43,8 @@ export function createGame(ctx: Ctx): Part {
     drop();
     ctx.env.moodTo = 0;
     ctx.env.dawnTo = 0;
-    ctx.events.emit('mode', { mode: 'title' });
+    mode = 'title';
+    ctx.events.emit('mode', { mode });
     ctx.audio.music('lunch');
     ctx.audio.loop('office', 0.5);
     ctx.entities.people.party(false);
@@ -73,7 +75,8 @@ export function createGame(ctx: Ctx): Part {
     drop();
     const seed = newSeed(),
       hist = memory('lunch');
-    ctx.events.emit('mode', { mode: 'lunch' });
+    mode = 'lunch';
+    ctx.events.emit('mode', { mode });
     lunch = new LunchFlow(kit, seed, hist, r => {
       remember('lunch', usedInLunch(lunch!.rules));
       kit.later(photo(r));
@@ -86,6 +89,8 @@ export function createGame(ctx: Ctx): Part {
     ui.panel(null);
     ctx.audio.play('camera');
     await ui.fade(true, 400);
+    // из меню уже ушли в другую игру
+    if (me !== run) return;
     lunch?.dispose();
     lunch = null;
     ui.start();
@@ -108,7 +113,7 @@ export function createGame(ctx: Ctx): Part {
     const f = document.getElementById('fade')!;
     f.style.background = '#fff';
     await ui.fade(true, 60);
-    await ui.fade(false, 500);
+    if (me === run) await ui.fade(false, 500);
     f.style.background = '';
     for (const p of crowd) {
       if (me !== run) return;
@@ -150,7 +155,8 @@ export function createGame(ctx: Ctx): Part {
   }
   function startClean(seed: number, traces: string[], code = false) {
     drop();
-    ctx.events.emit('mode', { mode: 'clean' });
+    mode = 'clean';
+    ctx.events.emit('mode', { mode });
     clean = new CleanFlow(kit, seed, traces, code ? [] : memory('party'), f => kit.later(cleaned(f)));
     remember('party', usedIn(clean.party));
     kit.later(clean.begin());
@@ -208,12 +214,46 @@ export function createGame(ctx: Ctx): Part {
     ui.openModal({ title: 'Код вечера', body: [el('p', '', 'Введи код, который показали после уборки.'), i, el('div', 'acts', btn('Открыть', go))] });
     i.focus();
   }
+  /** Сменить игру из меню: через затемнение, чтобы сцена не перестраивалась на глазах. */
+  async function swap(go: () => void) {
+    drop();
+    const me = run;
+    ui.hush();
+    ctx.audio.unlock();
+    await ui.fade(true, 350);
+    if (me !== run) return;
+    if (!ui.started) ui.start();
+    go();
+    await ui.fade(false, 500);
+  }
+  /** Есть ли что терять, если уйти сейчас. */
+  const begun = () => (lunch ? lunch.rules.state.time > 0 : clean ? clean.progress() > 0 : false);
+  function leave(name: string, go: () => void) {
+    if (!begun()) return void (ui.closeModal(), go());
+    ui.openModal({
+      title: name,
+      body: [
+        el('p', '', lunch ? 'Этот обед не сохранится.' : 'Эта уборка не сохранится.'),
+        el('div', 'acts', btn('Да, бросить', () => (ui.closeModal(), go())), btn('Остаться', () => ui.closeModal(), 'ghost')),
+      ],
+    });
+  }
+  function modes() {
+    const item = (id: 'lunch' | 'clean', name: string, sub: string, go: () => void) => {
+      const here = mode === id,
+        b = btn(name, () => leave(here ? `${name}: начать заново?` : `Перейти: ${name.toLowerCase()}?`, () => kit.later(swap(go))), here ? undefined : 'ghost');
+      b.append(el('small', '', here ? 'Начать заново' : sub));
+      if (here) b.setAttribute('aria-current', 'true');
+      return b;
+    };
+    return el('div', 'acts modes', item('lunch', 'Обед', 'Перейти', startLunch), item('clean', 'Уборка', 'Перейти', () => startClean(newSeed(), [])));
+  }
   function menu() {
     const acts: (HTMLElement | null)[] = [
       btn('Управление', () => openHelp(kit), 'ghost'),
       btn('Грамоты', () => openAlbum(kit), 'ghost'),
       canInstall() ? btn('Поставить на экран', () => openInstall(kit), 'ghost') : null,
-      ui.started ? btn('На заставку', () => (ui.closeModal(), title()), 'ghost') : null,
+      ui.started ? btn('На заставку', () => leave('Выйти на заставку?', title), 'ghost') : null,
     ];
     const range = (label: string, kind: 'all' | 'music') => {
       const r = document.createElement('input');
@@ -234,7 +274,7 @@ export function createGame(ctx: Ctx): Part {
       save.set('quality', q.value === '' ? '' : +q.value);
       ui.toast('Графика изменится после перезапуска');
     };
-    ui.openModal({ title: 'Меню', body: [el('div', 'acts', ...(acts.filter(Boolean) as HTMLElement[])), range('Громкость', 'all'), range('Музыка', 'music'), el('label', 'slider', 'Графика', q)] });
+    ui.openModal({ title: 'Меню', body: [modes(), el('div', 'acts', ...(acts.filter(Boolean) as HTMLElement[])), range('Громкость', 'all'), range('Музыка', 'music'), el('label', 'slider', 'Графика', q)] });
   }
   let muted = save.get('muted', false);
   const mute = () => {

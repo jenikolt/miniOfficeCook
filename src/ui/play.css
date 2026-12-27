@@ -217,6 +217,22 @@ dialog::backdrop {
 .acts > * {
   flex: 1 1 180px;
 }
+/* две игры в меню всегда рядом */
+.modes {
+  flex-wrap: nowrap;
+  margin-top: 4px;
+}
+.modes > * {
+  flex: 1 1 0;
+}
+.modes small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.modes + .acts {
+  margin-top: 12px;
+}
 
 @media (max-width: 760px) and (orientation: portrait) {
   #logo {

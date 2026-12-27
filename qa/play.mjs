@@ -1,5 +1,5 @@
 // Обе игры целиком в Chrome, время идёт только через tick: быстро и без нагрузки на процессор.
-// node qa/play.mjs [--size=390x844 --touch] [--part=lunch|clean] [--shots] [--seed=N]
+// node qa/play.mjs [--size=390x844 --touch] [--part=lunch|clean|pieces|menu] [--shots] [--seed=N]
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -74,6 +74,53 @@ try {
       }
       check('шедевр ' + id, ok && id === (await p.evaluate(() => __game.clean().party.piece.id)));
     }
+  } else if (a.part === 'menu') {
+    // смена игры из меню, без перезагрузки
+    const open = () => p.locator('[aria-label="Меню"]').click(),
+      go = name => p.locator('dialog .modes button', { hasText: name }).click(),
+      state = () => p.evaluate(() => ({ lunch: !!__game.lunch(), clean: !!__game.clean(), pose: __moc.ctx.rig.pose, kids: __moc.ctx.live.children.length, dark: document.getElementById('fade').classList.contains('on') }));
+    await p.locator('#starts .main').click();
+    await settle();
+    await open();
+    await shot('menu');
+    await go('Уборка');
+    await settle();
+    let s = await state();
+    check('обед → уборка сразу, пока терять нечего', s.clean && !s.lunch && !s.dark, JSON.stringify(s));
+    await shot('menu-clean');
+    await p.evaluate(() => __game.clean().goto('table'));
+    await live(2);
+    await p.evaluate(() => { const f = __game.clean(); void f.grab(f.mess.bits.find(b => b.m.k === 'trash')); });
+    await live(2);
+    await open();
+    await go('Обед');
+    await shot('menu-ask');
+    check('начатую уборку не бросает молча', !(await state()).lunch);
+    await p.locator('dialog button', { hasText: 'Остаться' }).click();
+    check('остаться можно', (await state()).clean);
+    await open();
+    await go('Обед');
+    await p.locator('dialog button', { hasText: 'Да, бросить' }).click();
+    await settle();
+    s = await state();
+    check('уборка → обед', s.lunch && !s.clean && !s.dark, JSON.stringify(s));
+    await shot('menu-lunch');
+    // туда и обратно: на сцене ничего не копится
+    const kids = [];
+    for (let i = 0; i < 4; i++) {
+      for (const n of ['Уборка', 'Обед']) (await open(), await go(n), await settle(), await live(3));
+      kids.push((await state()).kids);
+    }
+    check('сцена не засоряется', kids.at(-1) <= kids[0], kids.join(' '));
+    await p.evaluate(() => void __game.lunch().goto('fridgeL'));
+    await live(2);
+    await open();
+    await p.locator('dialog button', { hasText: 'На заставку' }).click();
+    await live(3);
+    check('на заставку', await p.evaluate(() => !document.body.classList.contains('started')));
+    await p.locator('#starts button', { hasText: 'Уборка' }).click();
+    await settle();
+    check('с заставки снова в игру', (await state()).clean && (await p.evaluate(() => document.body.classList.contains('started'))));
   } else if (a.part !== 'clean') {
     await p.locator('#starts .main').click();
     check('обед начался', await settle());
@@ -150,7 +197,7 @@ try {
     await p.evaluate(() => __moc.ui.start());
     await live(3);
   }
-  if (a.part !== 'lunch' && a.part !== 'pieces') {
+  if (a.part !== 'lunch' && a.part !== 'pieces' && a.part !== 'menu') {
     await settle();
     await shot('clean');
     const info = await p.evaluate(() => {
