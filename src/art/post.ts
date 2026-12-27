@@ -58,7 +58,7 @@ export function createPost(ctx: Ctx): Post {
   }
   const aoA = ao ? target(THREE.UnsignedByteType) : null,
     aoB = ao ? target(THREE.UnsignedByteType) : null,
-    LV = ao ? 6 : 4,
+    LV = ao ? 5 : 4,
     down = Array.from({ length: LV }, () => target()),
     up = Array.from({ length: LV - 1 }, () => target()),
     px = new THREE.Vector2(),

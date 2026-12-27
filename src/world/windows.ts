@@ -51,7 +51,7 @@ void main() {
       vec2 id = floor(s), z = fract(s) - .5;
       float r = h1(id + k * 17.3);
       z -= (vec2(h1(id + 4.1), h1(id + 9.7)) - .5) * .7;
-      c = mix(c, flake, smoothstep(.13, .05, length(z)) * step(.42, r) * (.55 + .2 * k));
+      c = mix(c, flake, smoothstep(.11, .04, length(z)) * step(mix(.6, .84, night), r) * (.55 + .2 * k));
     }
     // иней по углам и нижнему краю
     vec2 m = vE.xy * vE.zw; float e = min(min(m.x, vE.z - m.x), min(m.y * .8, vE.w - m.y));

@@ -1,26 +1,25 @@
 import * as THREE from 'three';
 import type { Ctx, Part } from '../core/types';
-import { createEnvs } from './env';
+import { createBackdrop } from './backdrop';
+import { createLights } from './lights';
 import { createMats } from './materials';
-/** Художник: материалы, свет, фон, пятна. Кадр собирает post.ts. Пока — основа ведущего. */
+import { patchStandard } from './shade';
+import { createStains } from './stains';
+/** Картинки с готовым цветом; остальные текстуры — служебные карты. */
+const PICTURES = ['view_city', 'poster', 'calendar', 'photo'];
+/** Художник: материалы, свет, фон, пятна. Кадр собирает post.ts. */
 export function createArt(ctx: Ctx): Part {
+  for (const n of PICTURES) {
+    const t = ctx.assets.texture(n);
+    if (!t) continue;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  }
+  // правка шейдера — до первой компиляции
+  patchStandard(n => ctx.assets.texture(n));
   ctx.mats = createMats(ctx);
-  const envs = createEnvs(ctx.renderer),
-    sun = new THREE.DirectionalLight(0xfff0dc, 2.4),
-    hemi = new THREE.HemisphereLight(0xeaf2ff, 0x9a8f80, 0.7);
-  sun.position.set(6, 9, 6);
-  sun.target.position.set(-1.9, 0, -0.2);
-  sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(ctx.quality.shadow);
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 0.5, far: 25 });
-  ctx.scene.add(sun, sun.target, hemi);
-  ctx.scene.environment = envs.day;
-  ctx.scene.environmentIntensity = 0.6;
-  return {
-    update() {
-      sun.intensity = 2.4 - ctx.env.mood * 1.8;
-    },
-  };
+  ctx.stains = createStains(ctx);
+  const lights = createLights(ctx);
+  createBackdrop(ctx);
+  return { update: (dt, t) => lights.update(dt, t) };
 }

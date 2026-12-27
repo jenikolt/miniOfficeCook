@@ -27,7 +27,7 @@ def dish_rack(p):
     p.tube('chrome', [(-.16, .176, -.125), (.115, .176, -.125)], .0025, 5)
     with p.at(.158, .036, .03): rrings(p, 'plasticRed', [(0, .044, .1, .012), (.1, .052, .11, .014), (.1, .047, .105, .012), (.004, .04, .096, .01)], 3)
     for i, m in enumerate(('steel', 'steel', 'wood', 'steel')): z = -.005 + i * .023; p.rod(m, (.155, .045, z), (.15 + .012 * (i % 2), .165 + .006 * (i % 3), z + .006), .0035, seg=5); p.ball(m, .012, .15 + .012 * (i % 2), .165 + .002 * i, z + .006, sx=.75, sy=1.4, sz=.3, seg=8, n=4) if i != 1 else p.box(m, .014, .02, .003, .162, .155, z + .006, r=.001)
-    for i, m in enumerate(('ceramic', 'ceramic', 'wallAccent')):
+    for i, m in enumerate(('ceramic', 'ceramic', 'mint')):
         with p.at(-.131 + i * .048, .128, -.02, rz=-82): p.lathe(m, [(.05, 0), (.086, .012), (.087, .0155), (.052, .005), (0, .005)], seg=22, cap=.5)
 
 @model('kitchen', .34, .02, .28)

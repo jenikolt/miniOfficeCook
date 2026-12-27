@@ -135,8 +135,8 @@ export function zonePos(z: ZoneId, a: number, b: number, up = 0): [number, numbe
 export interface Pose { t: V3; w: number; h: number; pw?: number; az: number; el: number; lim: [number, number] }
 const P = (t: V3, w: number, h: number, az = 0, el = 0.4, lim: [number, number] = [0.5, 0.3], pw?: number): Pose => ({ t, w, h, az, el, lim, pw });
 export const POSES = {
-  title: P([-1.6, 1.0, -0.2], 12.6, 6.2, -0.28, 0.5, [0.6, 0.35], 9),
-  home: P([-1.9, 0.9, -0.2], 12.2, 5.4, -0.12, 0.5, [0.75, 0.45], 8.4),
+  title: P([-2.0, 0.8, -0.2], 13.8, 6.2, -0.28, 0.5, [0.6, 0.35], 9),
+  home: P([-2.05, 0.7, -0.2], 13.6, 5.6, -0.12, 0.5, [0.75, 0.45], 8.4),
   kitchen: P([-0.1, 1.0, -0.6], 7.6, 3.9, 0, 0.42, [0.7, 0.45], 5.4),
   office: P([-5.6, 0.95, -0.3], 4.8, 3.2, -0.1, 0.5, [0.6, 0.4], 4.2),
   fridges: P([-2.59, 1.0, -1.8], 2.4, 2.2, 0, 0.16, [0.5, 0.25], 1.9),

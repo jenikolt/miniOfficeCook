@@ -1,6 +1,6 @@
 # m_d_counter.py — кухонный ряд: столешница с мойкой и фасадами, кран, навесные шкафы.
 M_SX, M_SZ = -.3, .01      # центр чаши в модели (мир x −.1, z −2.08)
-M_LOW, M_UP = 'wallAccent', 'laminate'
+M_LOW, M_UP = 'mint', 'laminate'
 
 def m_carcass(p, x0, x1, y0, y1, z0, z1, mat='laminate', t=.016, back=True, top=True):
     """Пустой корпус шкафа, открытый к +Z."""
@@ -81,7 +81,7 @@ def cabinets(p):
         for i in range(n): p.lathe(m, [(r * .55, 0), (r, .014), (r, .017), (r * .6, .005), (0, .005)], x, y + i * .007, -.01, 16, cap=.5)
     def cups(x, y, m):
         for i in range(2): p.lathe(m, [(.026, 0), (.036, .006), (.038, .07), (.035, .07), (.031, .01), (0, .01)], x, y + i * .0, -.05 + i * .09, 12, cap=.5)
-    plates(-1.2, .0185, 6); plates(-.98, .0185, 4, 'wallAccent', .08); cups(-.82, .0185, 'ceramic'); cups(-1.28, .3245, 'plasticRed'); cups(-1.16, .3245, 'ceramic'); cups(-1.04, .3245, 'plasticYellow')
+    plates(-1.2, .0185, 6); plates(-.98, .0185, 4, 'mint', .08); cups(-.82, .0185, 'ceramic'); cups(-1.28, .3245, 'plasticRed'); cups(-1.16, .3245, 'ceramic'); cups(-1.04, .3245, 'plasticYellow')
     for i, (m, w, h) in enumerate((('foodRed', .11, .2), ('cardboard', .14, .17), ('plasticGreen', .1, .22), ('paper', .12, .13))): p.box(m, w - .008, h, .07, -.62 + i * .14, .0185, -.03, r=.003, ry=R.uniform(-9, 9))
     for i in range(3): p.cyl(('foodGold', 'foodBrown', 'ivory')[i], .04, .11, -.55 + i * .11, .3245, -.02, seg=14); p.cyl('plasticRed', .042, .018, -.55 + i * .11, .4345, -.02, seg=14)
     for i in range(4): p.lathe('glass', [(.028, 0), (.034, .11), (.031, .11), (.026, .006), (0, .006)], .14 + i * .085, .0185, -.02 + (i % 2) * .05, 12, cap=.5)

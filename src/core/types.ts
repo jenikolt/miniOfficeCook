@@ -24,7 +24,7 @@ export interface Quality {
 }
 export const MATS = [
   // техника и мебель
-  'fridgeRed', 'fridgeRedDark', 'fridgeInside', 'white', 'ivory', 'grey', 'dark', 'black', 'laminate', 'counterTop', 'wood', 'woodDark', 'steel', 'chrome', 'inox', 'brass', 'rubber',
+  'fridgeRed', 'fridgeRedDark', 'fridgeInside', 'white', 'ivory', 'grey', 'dark', 'black', 'laminate', 'mint', 'counterTop', 'wood', 'woodDark', 'steel', 'chrome', 'inox', 'brass', 'rubber',
   'plasticBlack', 'plasticGrey', 'plasticWhite', 'plasticRed', 'plasticBlue', 'plasticGreen', 'plasticYellow', 'ceramic', 'cork',
   // комната
   'wall', 'wallAccent', 'tile', 'lino', 'carpet', 'baseboard', 'aluFrame', 'snow',
