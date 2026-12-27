@@ -40,7 +40,8 @@ export function createBag(ctx: Ctx, people: People) {
     rim.scale.set(1, 1, 1);
   };
   show();
-  return {
+  // методы раздают поштучно, поэтому обращаемся по имени, а не через this
+  const api = {
     set(k: number | null) {
       if (busy) return void (next = k);
       if (k === null) root.visible = false;
@@ -90,7 +91,7 @@ export function createBag(ctx: Ctx, people: People) {
       want = fill = 0;
       const k = next;
       next = undefined;
-      if (k !== undefined) this.set(k);
+      if (k !== undefined) api.set(k);
       // обратно — своим ходом, новый пакет уже ждёт
       await people.go('zina', here && here !== 'aisle' ? here : 'center');
     },
@@ -106,4 +107,5 @@ export function createBag(ctx: Ctx, people: People) {
       }
     },
   };
+  return api;
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Ctx, Hotspot } from './types';
 import type { Stage } from './stage';
+import { ICON } from '../ui/icons';
 /** Метки станций: настоящие кнопки поверх холста (касание, мышь, клавиатура). */
 export class Hotspots {
   private list = new Map<string, { h: Hotspot; el: HTMLButtonElement; text: HTMLSpanElement; shown: boolean; label: string }>();
@@ -14,10 +15,12 @@ export class Hotspots {
   add(h: Hotspot) {
     this.remove(h.id);
     const el = document.createElement('button'),
+      dot = document.createElement('i'),
       text = document.createElement('span');
+    if (h.icon) dot.innerHTML = ICON[h.icon] ?? '';
     el.type = 'button';
     el.className = 'spot';
-    el.append(document.createElement('i'), text);
+    el.append(dot, text);
     el.hidden = true;
     el.onclick = () => h.onUse();
     this.root.append(el);

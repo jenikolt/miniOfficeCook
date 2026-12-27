@@ -13,5 +13,12 @@ export const ICON: Record<string, string> = {
   scraper: s('<path d="M4 4h10v5H4zM9 9v3l7 8 2.500-2.200L12 10"/>'),
   mop: s('<path d="M18 3L9.500 14M5 15l7 4-1.500 2.500c-3 .500-6-1-7.500-3.500z"/>'),
   plunger: s('<path d="M12 3v10M5.500 19c0-4 2.500-6 6.500-6s6.500 2 6.500 6zM4.500 19h15"/>'),
+  fridge: s('<rect x="6" y="3" width="12" height="18" rx="2.500"/><path d="M6 14h12M9 7v3M9 16.500v1.500"/>'),
+  micro: s('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M6 9h8v6H6zM17.500 10h.1M17.500 14h.1"/>'),
+  coffee: s('<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/>'),
+  sink: s('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'),
+  board: s('<path d="M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4"/>'),
+  star: s('<path d="M12 3.500l2.600 5.500 6 .800-4.400 4.200 1.100 6-5.300-2.900L6.700 20l1.100-6L3.400 9.800l6-.800z"/>'),
+  look: s('<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>'),
   bag: s('<path d="M9 3l3 3 3-3M12 6c-5 3-7 6-7 10 0 3 2.500 5 7 5s7-2 7-5c0-4-2-7-7-10z"/>'),
 };

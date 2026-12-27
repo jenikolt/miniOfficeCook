@@ -24,3 +24,10 @@ export const plural = (n: number, one: string, few: string, many: string) => {
     b = a % 10;
   return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many;
 };
+/** Кнопка следующего шага: её же нажимает проверка новичка. */
+export const nextBtn = (text: string, on: () => void, sub?: string) => {
+  const b = btn(text, on);
+  if (sub) b.append(el('small', '', sub));
+  b.dataset.next = '';
+  return b;
+};

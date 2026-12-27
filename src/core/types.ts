@@ -62,7 +62,10 @@ export interface Hotspot {
   label: string | (() => string);
   from: PoseId[];
   enabled?: () => boolean;
+  /** Следующий шаг: крупная красная метка с подписью. Остальные — мелкие значки. */
   marked?: () => boolean;
+  /** Значок из ui/icons. */
+  icon?: string;
   onUse(): void;
 }
 /** Живой предмет: касание в сцене. obj — предмет или невидимая коробка (tapBox из core/taps.ts). */

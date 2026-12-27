@@ -73,12 +73,20 @@ export class Feed {
   narr(text: string) {
     this.push(el('p', '', text));
   }
+  /** Шкала изменилась: какая, на сколько и почему. */
+  stat(name: string, d: number, tone: string, why = '') {
+    const b = el('b', '', `${name} ${d > 0 ? '+' : '−'}${Math.abs(Math.round(d))}`),
+      p = el('p', 'delta', b, why ? ' ' + why : '');
+    b.style.setProperty('--tone', tone);
+    this.push(p);
+  }
   private push(n: Node) {
     this.lines.push(n);
     if (this.lines.length > 5) this.lines.shift();
   }
-  get nodes() {
-    return this.lines;
+  /** Итог последнего действия одним блоком; пусто — ничего не было. */
+  get block() {
+    return this.lines.length ? el('div', 'result', ...this.lines) : null;
   }
 }
 export const readTime = (t: string) => Math.min(5.5, 1.1 + t.length * 0.042);

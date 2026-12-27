@@ -11,11 +11,11 @@ const a = Object.fromEntries(process.argv.slice(2).map(s => (m => [m[1], m[2] ||
   built = await bundle({}),
   free = await slot();
 let bad = 0;
+const errs = [];
 const check = (n, ok, x = '') => (console.log(ok ? '✓' : '✗', n, x), ok || bad++),
   b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 try {
-  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: !!a.touch, isMobile: !!a.touch }),
-    errs = [];
+  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: !!a.touch, isMobile: !!a.touch });
   p.setDefaultTimeout(8000);
   p.on('pageerror', e => errs.push(e.stack?.slice(0, 400)));
   p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
@@ -191,7 +191,7 @@ try {
       } else if (j.k === 'chore') {
         const at = await p.evaluate(async id => {
           const f = __game.clean(),
-            pose = { sink: 'sink', coffee: 'coffee', micro: 'micro', fridge: 'fridgeR', mugs: 'sink', cassette: 'office' }[id];
+            pose = { sink: 'sink', coffee: 'coffee', micro: 'micro', fridge: 'fridges', mugs: 'sink', cassette: 'office' }[id];
           if (__moc.ctx.rig.pose !== pose) f.goto(pose);
           return f.constructor.name && window.__chore?.[id];
         }, j.id);
@@ -240,12 +240,13 @@ try {
       await live(1);
       if (i === 7 || i === 9) await shot('recap' + i);
     }
+    if (!(await p.locator('dialog').count())) console.log('  ', await p.evaluate(() => (f => JSON.stringify({ busy: document.body.className, pose: __moc.rig.pose, title: document.querySelector('#body h2')?.textContent, f: f && { busy: f.busy, todo: f.todo(), bag: f.bag, finding: !!f.finding, bagged: f.bagged.length, said: [...f.said], out: f.bagsOut } }))(__game.clean())));
     check('итог уборки и код', /^[A-Z0-9]{6}$/.test(await p.locator('dialog .code').textContent()));
     await shot('end');
   }
   check('без ошибок в консоли', !errs.length, [...new Set(errs)].join('\n'));
 } catch (e) {
-  check('сбой', false, e.message.slice(0, 500));
+  check('сбой', false, e.message.slice(0, 500) + '\n' + errs.join('\n'));
 } finally {
   await b.close();
   free();

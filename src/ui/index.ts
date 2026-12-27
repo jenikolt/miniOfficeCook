@@ -4,6 +4,8 @@ import type { Stage } from '../core/stage';
 import type { Rig } from '../core/rig';
 import { $, el, html } from './dom';
 import { ICON } from './icons';
+import { createGuide, type Hint, type Trail } from './guide';
+import './guide.css';
 export interface PanelSpec {
   /** Мелкая строка над заголовком: где мы. */
   kicker?: string;
@@ -24,7 +26,7 @@ export interface ModalSpec {
 export interface Hud {
   /** Табло: 13:07 или «утро». */
   clock: string;
-  gauges: { icon: string; label: string; v: number; tone: string }[];
+  gauges: { icon: string; label: string; v: number; tone: string; /** Число рядом с подписью. */ text?: string }[];
 }
 export interface UIRoot extends UI {
   started: boolean;
@@ -45,6 +47,11 @@ export interface UIRoot extends UI {
   /** Вспышка изменения у шкалы. */
   bump(icon: string, d: number): void;
   tools(list: { id: string; label: string; badge?: string; on: boolean; pick(): void }[] | null): void;
+  /** Дорожка шагов в шапке листа. */
+  trail(t: Trail | null): void;
+  /** Рука над делом: одна на экране. */
+  hint(h: Hint | null): void;
+  sees(p: THREE.Vector3, pad?: number): boolean;
   hush(): void;
   openModal(m: ModalSpec): HTMLElement;
   closeModal(): void;
@@ -102,12 +109,19 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
   let bubT = 0,
     bubWho: PersonId | undefined,
     toastT = 0,
-    gauges: { icon: string; row: HTMLElement; bar: HTMLElement }[] = [],
+    gauges: { icon: string; row: HTMLElement; bar: HTMLElement; name: HTMLElement }[] = [],
     gaugeKey = '',
     clock: HTMLElement | null = null,
     modal: { root: HTMLDialogElement; onClose?(): void } | null = null;
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(),
+    guide = createGuide(() => ctx.camera, () => stage.free);
   const ui: UIRoot = {
+    trail(t) {
+      guide.trail(t);
+      ui.layout();
+    },
+    hint: guide.hint,
+    sees: guide.sees,
     started: false,
     hooks,
     get modal() {
@@ -162,6 +176,7 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
       return new Promise(ok => (ctx.qa ? ok() : setTimeout(ok, ms)));
     },
     update(dt) {
+      guide.update();
       if (toastT > 0 && (toastT -= dt) <= 0) toast.classList.remove('show');
       if (bubT <= 0) return;
       if ((bubT -= dt) <= 0) return bubble.classList.remove('show');
@@ -181,7 +196,6 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
     panel(p) {
       panel.hidden = !p;
       if (p) {
-        panel.classList.remove('min');
         panel.classList.toggle('ask', !!p.ask);
         body.replaceChildren(...([p.kicker && el('p', 'kicker', p.kicker), el('h2', '', p.title), ...(p.body ?? [])].filter(Boolean) as Node[]));
         foot.replaceChildren(...(p.foot ?? []).filter((q): q is HTMLElement => !!q));
@@ -206,16 +220,20 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
         clock = el('span', 'clock');
         gauges = h.gauges.map(g => {
           const bar = el('i'),
-            row = html('span', 'gauge', ICON[g.icon]);
-          row.append(el('u', '', bar));
+            name = el('b', ''),
+            row = html('div', 'gauge', ICON[g.icon]);
+          row.append(el('span', '', name, el('u', '', bar)));
           row.title = g.label;
           row.style.setProperty('--tone', g.tone);
-          return { icon: g.icon, row, bar };
+          return { icon: g.icon, row, bar, name };
         });
-        hud.replaceChildren(clock, ...gauges.map(g => g.row));
+        hud.replaceChildren(clock, ...(gauges.length ? [el('div', 'gauges', ...gauges.map(g => g.row))] : []));
+        ui.layout();
       }
       clock.textContent = h.clock;
       h.gauges.forEach((g, i) => {
+        const name = g.text ? `${g.label} ${g.text}` : g.label;
+        if (gauges[i].name.textContent !== name) gauges[i].name.textContent = name;
         gauges[i].bar.style.transform = `scaleX(${Math.max(0, Math.min(1, g.v)).toFixed(3)})`;
         gauges[i].row.setAttribute('aria-label', `${g.label}: ${Math.round(g.v * 100)} из 100`);
       });
@@ -295,14 +313,15 @@ export function createUI(ctx: Ctx, stage: Stage): UIRoot {
       const w = innerWidth,
         h = innerHeight,
         r = panel.getBoundingClientRect(),
-        low = tools.hidden ? 0 : tools.offsetHeight + 14;
+        low = tools.hidden ? 0 : tools.offsetHeight + 14,
+        top = Math.max(54, Math.round((hud.querySelector('.gauges')?.getBoundingClientRect().bottom ?? 0) + 4));
       const f = !ui.started
         ? introFree(w, h)
         : panel.hidden
-          ? { x: 0, y: 54, w, h: h - 54 - low }
+          ? { x: 0, y: top, w, h: h - top - low }
           : r.width < w * 0.7
-            ? { x: 0, y: 54, w: r.left, h: h - 54 - low }
-            : { x: 0, y: 54, w, h: Math.max(140, r.top - 54 - low) };
+            ? { x: 0, y: top, w: r.left, h: h - top - low }
+            : { x: 0, y: top, w, h: Math.max(140, r.top - top - low) };
       document.documentElement.style.setProperty('--panelh', !panel.hidden && r.width >= w * 0.7 ? `${Math.round(h - r.top)}px` : '0px');
       Object.assign(stage.free, f);
       (ctx.rig as Rig | undefined)?.reframe();

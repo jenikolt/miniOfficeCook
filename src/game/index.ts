@@ -9,7 +9,7 @@ import { createKit, nameOf } from './kit';
 import { LunchFlow } from './lunch/flow';
 import { CHORE, CleanFlow } from './clean/flow';
 import { recap } from './clean/recap';
-import { canInstall, controls, isTouch, openAlbum, openHelp, openInstall } from './help';
+import { canInstall, isTouch, openAlbum, openHelp, openInstall } from './help';
 import { codeOf, makeParty, seedOf, usedIn } from './rules/party';
 import { usedInLunch } from './rules/lunch';
 import type { Award, LunchResult, PersonId, SpotId } from './schema';
@@ -18,7 +18,7 @@ export function createGame(ctx: Ctx): Part {
   const ui = ctx.ui as UIRoot,
     kit = createKit(ctx, ui),
     { save } = ctx,
-    newSeed = () => (ctx.qa ? 20161230 : Math.floor(Math.random() * 1e9));
+    newSeed = () => (ctx.qa ? Number(new URLSearchParams(location.search).get('seed') ?? 20161230) : Math.floor(Math.random() * 1e9));
   let lunch: LunchFlow | null = null,
     clean: CleanFlow | null = null,
     /** Номер партии: показ, начатый в прошлой, себя узнаёт и умолкает. */
@@ -33,6 +33,11 @@ export function createGame(ctx: Ctx): Part {
     lunch = clean = null;
     for (const l of ['party', 'office'] as const) ctx.audio.loop(l, 0);
   }
+  const start = (name: string, sub: string, go: () => void, cls?: string) => {
+    const b = btn(name, () => first(go), cls);
+    b.append(el('small', '', sub));
+    return b;
+  };
   function title() {
     drop();
     ctx.env.moodTo = 0;
@@ -52,20 +57,17 @@ export function createGame(ctx: Ctx): Part {
     void ctx.rig.go('title');
     ui.title(
       [
-        btn('Обед', () => first(() => startLunch())),
-        btn('Уборка после корпоратива', () => first(() => startClean(newSeed(), [])), 'ghost'),
-        btn('Повторить вечер по коду', () => askCode(), 'link'),
+        start('Обед', 'Набери еды, согрей и съешь до 14:00', () => startLunch()),
+        start('Уборка', 'Утро после корпоратива, без таймера', () => startClean(newSeed(), []), 'ghost'),
+        el('div', 'links', btn('Управление', () => openHelp(kit), 'link'), btn('Вечер по коду', () => askCode(), 'link')),
       ],
       LEAD,
     );
   }
-  /** Перед первой игрой — короткая памятка по управлению. */
   function first(go: () => void) {
     ctx.audio.unlock();
     ui.start();
-    if (save.get('helped', false) || ctx.qa) return go();
-    save.set('helped', true);
-    openHelp(kit, go);
+    go();
   }
   function startLunch() {
     drop();
@@ -203,7 +205,7 @@ export function createGame(ctx: Ctx): Part {
       first(() => startClean(s, [], true));
     };
     i.onkeydown = e => e.key === 'Enter' && go();
-    ui.openModal({ title: 'Код вечера', body: [el('p', '', 'Введите код, который показали после уборки.'), i, el('div', 'acts', btn('Открыть', go))] });
+    ui.openModal({ title: 'Код вечера', body: [el('p', '', 'Введи код, который показали после уборки.'), i, el('div', 'acts', btn('Открыть', go))] });
     i.focus();
   }
   function menu() {
@@ -257,7 +259,6 @@ export function createGame(ctx: Ctx): Part {
   ui.muted(muted);
   ctx.audio.volume('all', save.get('vol-all', 80) / 100);
   ctx.audio.volume('music', save.get('vol-music', 70) / 100);
-  void controls;
   /** На крупном плане прячем тех, кто встал между камерой и делом. */
   const CLOSE = new Set<string>(['fridgeL', 'fridgeR', 'fridges', 'freezer', 'micro', 'sink', 'coffee', 'board', 'counter']),
     FOLK = Object.keys(PEOPLE) as PersonId[];
