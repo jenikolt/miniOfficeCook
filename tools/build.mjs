@@ -24,8 +24,9 @@ put(
   'licenses.txt',
   [
     ['three.js', 'three'],
-    ['Sofia Sans', '@fontsource/sofia-sans'],
-    ['Sofia Sans Condensed', '@fontsource/sofia-sans-condensed'],
+    ['Golos Text', '@fontsource/golos-text'],
+    ['Neucha', '@fontsource/neucha'],
+    ['Rubik Mono One', '@fontsource/rubik-mono-one'],
   ]
     .map(([n, d]) => `${n}\n\n${readFileSync(path.join(ROOT, 'node_modules', d, 'LICENSE'), 'utf8')}`)
     .join('\n\n'),
@@ -35,17 +36,17 @@ put(
   JSON.stringify(
     {
       id: './',
-      name: 'Мини-цех лазерной резки',
-      short_name: 'Мини-цех лазерной резки',
-      description: 'Проведите заказ через цех и загляните внутрь лазера',
+      name: 'Кто съел мой сырок?',
+      short_name: 'Сырок',
+      description: 'Офисная кухня перед Новым годом: обед из двух красных холодильников и утро после корпоратива',
       lang: 'ru',
       start_url: './',
       scope: './',
       display: 'standalone',
       orientation: 'any',
-      background_color: '#c4d0c6',
-      theme_color: '#c4d0c6',
-      categories: ['games', 'education'],
+      background_color: '#d9e2e6',
+      theme_color: '#c4211d',
+      categories: ['games', 'entertainment'],
       icons: [
         { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
