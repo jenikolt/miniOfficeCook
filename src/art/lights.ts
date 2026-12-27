@@ -126,6 +126,7 @@ export function createLights(ctx: Ctx): LightRig {
       if (o.name === 'microwave') micro.o ??= o.getObjectByName('glow') ?? null;
     });
   };
+  let tree: THREE.Object3D | null = null;
   return {
     update(dt, t) {
       if (first) {
@@ -157,7 +158,9 @@ export function createLights(ctx: Ctx): LightRig {
       ART[A.LCOL].set(c1.r, c1.g, c1.b, num('office'));
       col('win');
       ART[A.WIN].set(c1.r, c1.g, c1.b, num('winK'));
-      ART[A.TREE].set(AT.tree[0], 0.95, AT.tree[2], num('tree'));
+      // ёлку могли унести в раковину: отсвет уходит вместе с ней
+      tree ??= ctx.scene.getObjectByName('tree') ?? null;
+      ART[A.TREE].set(AT.tree[0], 0.95, AT.tree[2], tree?.visible === false ? 0 : num('tree'));
       for (const d of doors) d.k = d.o ? THREE.MathUtils.smoothstep(Math.abs(d.o.rotation.y), 0.05, 0.9) : 0;
       micro.k += ((micro.o?.visible ? 1 : 0) - micro.k) * Math.min(1, dt * 10);
       ART[A.BULB].set(doors[0].k, doors[1].k, num('bulb'), micro.k * 0.35);

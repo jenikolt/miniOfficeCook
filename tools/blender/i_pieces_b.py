@@ -42,6 +42,9 @@ def pc_printer(p):
         for q in (1, -1): f.prism('steel', [(.35, .004), (.47, .004 + q * .1), (.42, .004)], .009, 0, 0, 0, 'z', 0)
         for q in (1, -1): f.lathe('white', [(.019, 0), (.016, .006), (0, .008)], M=move(-.335, .018, q * .034) @ rot(rx=90 * q), seg=10, cap=False); f.lathe('black', [(.009, .0072), (0, .01)], M=move(-.335, .018, q * .034) @ rot(rx=90 * q), seg=8, cap=False)
         f.tube('foodRed', [(-.4, -.008, .006), (-.385, -.014, .02), (-.35, -.02, .032)], .0035, 4)
+    t = p.node('scan', 0, .955, 0)   # след шубы на стекле
+    i_dome(t, 'foodBeet', .17, .13, .006, .0, .955, -.02, 3, .3, 2, 18); i_dome(t, 'foodCream', .06, .04, .009, .08, .957, .03, 5, .4, 2, 12)
+    for x, z, k in ((-.2, .1, .02), (.19, -.12, .025), (-.17, -.16, .018), (.2, .15, .016)): i_dome(t, 'foodBeet', k, k, .005, x, .955, z, 2, .3, 2, 9)
     d = p.node('sheets', 0, .4, .4); G = random.Random(9)
     def copy(x, y, z, rx, ry, rz=0, k=1):
         """Копия: свекольный отпечаток селёдки на листе."""
@@ -72,20 +75,23 @@ def pc_beard(p):
     for s in (1, -1): b.tube('white', [(0, .205, .175), (s * .06, .222, .19), (s * .125, .205, .175), (s * .16, .235, .15)], [.024, .032, .024, .006], 8)
     b.ball('foodPink', .026, 0, .235, .17, seg=9, n=6)
     b.tube('santa', spline([(-.12, .27, .05), (-.03, .305, .07), (.06, .3, .07), (.15, .262, .1), (.205, .19, .16)], 3), [.05, .062, .055, .04, .02], 9); b.ball('fur', .034, .215, .165, .178, seg=9, n=6); b.tube('fur', [(-.15, .245, .09), (-.05, .262, .13), (.05, .262, .13), (.12, .245, .11)], .026, 7)
-    # пряди: через порог, под дверцей и по полу
+    # через порог, под дверцей и по полу: сплошная подложка и крупные локоны поверх
+    path = [(.13, .15), (.07, .24), (.02, .3), (-.05, .35), (-.115, .376), (-.143, .46), (-.146, .62), (-.15, .8), (-.156, .98)]; wide = [.17, .175, .18, .19, .205, .23, .22, .15, .02]
+    R = [[(w * u, y + .012 * (1 - u * u) + .006 * math.cos(u * 14 + i), z - .03 * abs(u) ** 2 * (i > 5)) for u in np.linspace(-1, 1, 19)] for i, ((y, z), w) in enumerate(zip(path, wide))]
+    surf(b, 'fur', R, (0, -.6, 0))
     R = random.Random(3)
-    for i in range(17):
-        t = (i + .5) / 17 - .5; x = t * .34; w = lambda k: .014 * math.sin(k * 5 + i * 1.7); L = .3 * (1 - 1.6 * t * t) * R.uniform(.85, 1.12)
-        P = [(x, .12, .16), (x * 1.02, .06, .25), (x * 1.05 + w(1), .012, .31), (x * 1.08 + w(2), -.055, .352), (x * 1.12 + w(3), -.125, .372), (x * 1.18 + w(4), -.148, .372 + L * .35), (x * 1.25 + w(5), -.15, .372 + L * .75), (x * 1.32 + w(6), -.156, .372 + L * 1.1)]
-        b.tube('fur' if i % 3 else 'white', spline(P, 2), [.02, .021, .018, .015, .016, .018, .014, .003], 6)
+    for i in range(26):
+        t = (i + .5) / 26 * 2 - 1; q = R.uniform(0, 6); a0 = R.randrange(0, 4); a1 = min(8, a0 + R.choice((4, 5))) if abs(t) < .6 else min(7, a0 + 4); P = []
+        for j in range(a0, a1 + 1): y, z = path[j]; P.append((wide[j] * t * .96 + .018 * math.sin(j * 1.5 + q), y + .022 * (1 - t * t * .6), z + .01 - .03 * t * t * (j > 5)))
+        b.tube('fur' if i % 4 else 'white', spline(P, 2), [.012, .024, .028, .026, .018, .003], 6, flat=.8)
     c = p.node('ice', 0, .1, .02); G = random.Random(6)
     c.rock('glassFrost', .5, .3, .34, 0, .0, .03, seed=5, sub=2, rough=.3, facet=.8, sink=.04)
     for i in range(9): x = -.23 + i * .058; c.rock('snow' if i % 2 else 'glassFrost', G.uniform(.05, .09), G.uniform(.04, .1), G.uniform(.05, .08), x, 0, .18 + G.uniform(-.02, .02), seed=i + 2, sub=1, rough=.3, facet=.7)
     for i in range(7): x = -.24 + i * .08; c.rod('glassFrost', (x, .345, .2), (x + .004, .345 - G.uniform(.05, .11), .2), .012, .0015, 6)
     i_fork(c, 'steel', .16, .16, .2, .2, rz=60, ry=30, k=1.1)   # пробовали ковырять
     d = p.node('puddle', 0, -.155, .5)
-    for x, z, a, b2 in ((.02, .5, .27, .13), (.22, .62, .12, .08), (-.2, .66, .09, .06)): d.lathe('glass', [(1, -.158), (.92, -.1545), (0, -.154)], x, 0, z, 18, cap=False, sx=a, sz=b2)
-    for x, z in ((.25, .5), (-.12, .72), (.1, .74), (-.28, .5)): d.rock('glassFrost', .04, .024, .035, x, -.157, z, seed=int(x * 99) % 17 + 2, sub=1, rough=.2, facet=.8)
+    for x, z, a, b2 in ((.0, .62, .34, .2), (.3, .82, .14, .09), (-.27, .9, .1, .07)): d.lathe('glass', [(1, -.158), (.92, -.1545), (0, -.154)], x, 0, z, 18, cap=False, sx=a, sz=b2)
+    for x, z in ((.33, .6), (-.16, 1.0), (.2, 1.02), (-.36, .66)): d.rock('glassFrost', .04, .024, .035, x, -.157, z, seed=int(x * 99) % 17 + 2, sub=1, rough=.2, facet=.8)
 
 @model('items')
 def pc_lamp(p):
@@ -106,6 +112,10 @@ def pc_lamp(p):
     d = p.node('drips', 0, -1.4, 0); R = random.Random(4)
     for x, z, a, m in ((.12, .05, .06, 'foodYellow'), (-.14, .1, .05, 'foodRed'), (.02, -.14, .045, 'foodYellow'), (-.05, .2, .03, 'foodRed'), (.24, .16, .028, 'foodYellow')): i_dome(d, m, a * 1.2, a * .8, .008, x, -1.4, z, a * 200, .45, 2, 14)
     i_sausage(d, 'foodPink', (-.1, -1.382, .0), (.04, -1.382, .08), .0205); i_fork(d, 'steel', .14, -.02, -1.375, .1, ry=150, rz=12, k=1.15)
+    e = p.node('grease', 0, .02, 0)   # жир и кетчуп на абажуре
+    for i, (q, y, m, k) in enumerate(((70, .06, 'foodYellow', 1.2), (110, .1, 'foodRed', .9), (50, .115, 'foodYellow', .7), (150, .05, 'foodRed', .8), (95, .035, 'foodYellow', .8), (20, .07, 'foodYellow', 1), (250, .07, 'foodRed', 1))):
+        r = float(np.interp(y, [0, .035, .085, .13], [.207, .206, .177, .124])); x, z = r * math.cos(q * D2R), r * math.sin(q * D2R)
+        with e.at(x, y, z, ry=90 - q, rx=48): e.ball(m, .022 * k, 0, 0, 0, sy=.8, sz=.22, seg=10, n=6); e.ball(m, .009 * k, .004, -.03 * k, .002, sy=1.7, sz=.4, seg=6, n=5)
 
 def i_mandman(p, x, z, ry=0, y=0, mood=0, hat=None, sit=False, wave=False, k=1.0, tie=False):
     """Человечек-мандарин: ножки-гвоздика, лицо."""
